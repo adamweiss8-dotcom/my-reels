@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>My Reels</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Reels">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#141218">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#141218;--card:#211e27;--line:#37323f;--ink:#f6f2ee;--dim:#b4acbb;--hot:#ff5a3c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+main{max-width:900px;margin:auto;padding:14px 14px 90px}
+h1{font-size:32px;line-height:1.05;margin:8px 0 14px}
+h2{font-size:15px;color:var(--dim);font-weight:600;margin:22px 0 10px}
+.bar{display:flex;gap:8px;align-items:center}
+input,select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px}
+.btn{background:var(--hot);color:#1b0803;font-weight:700;border-radius:12px;padding:0 18px}
+.alt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.btn:disabled{opacity:.4}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.topic{position:relative;aspect-ratio:4/5;border-radius:16px;overflow:hidden;text-align:start;padding:0;background:var(--c)}
+.topic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.topic div{position:absolute;inset:auto 0 0;padding:44px 12px 11px;background:linear-gradient(transparent,#000d 55%)}
+.topic b{display:block;font-size:17px;line-height:1.15}.topic span{font-size:13px;color:#e4dde6}
+.row{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:9px 0}
+.row .go{display:flex;gap:12px;flex:1;text-align:start;align-items:center;padding:0}
+.th{flex:none;width:62px;height:88px;border-radius:9px;object-fit:cover;background:var(--c,#444);display:grid;place-items:center;font-size:24px;font-weight:800;color:#0007}
+.t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.m{font-size:13px;color:var(--dim);display:block;margin-top:3px}
+.seen .t{color:var(--dim)}
+.more{flex:none;width:44px;font-size:22px;color:var(--dim)}
+#play{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);z-index:5}
+#play header{display:flex;align-items:center;gap:6px;padding:4px 8px}
+#play header div{flex:1;font-size:14px;color:var(--dim)}
+#stage{flex:1;display:grid;place-items:center;overflow:hidden;position:relative;min-height:0}
+#cardx{text-align:center;padding:20px;max-width:380px}#cardx a{display:inline-grid;place-items:center;min-height:50px;text-decoration:none;margin-top:16px}
+#info{padding:8px 14px 2px}#info .t{font-size:15px}
+#ctl{display:flex;gap:8px;padding:8px 12px 12px;align-items:center}#ctl button{flex:1}
+label.sw{display:flex;align-items:center;gap:10px;min-height:44px}label.sw input{width:22px;min-height:22px;accent-color:var(--hot);flex:none}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);width:min(420px,calc(100vw - 28px));padding:18px}
+dialog::backdrop{background:#000a}dialog h3{margin:0 0 10px;font-size:20px}dialog p{color:var(--dim);margin:0 0 12px}
+dialog form{display:grid;gap:10px}
+</style>
+</head>
+<body>
+<main>
+ <section id="lock" hidden>
+  <h1>My Reels</h1>
+  <p>This list is locked. Paste your private link to open it. You only do this once.</p>
+  <form class="bar" id="keyform"><input id="keyin" aria-label="Private link" autocomplete="off" placeholder="Paste private link"><button class="btn">Open</button></form>
+  <p id="keyerr" role="alert"></p>
+ </section>
+ <section id="home" hidden>
+  <div class="bar"><h1 style="flex:1">My Reels</h1><button class="alt" id="add">Add reel</button></div>
+  <input id="q" type="search" placeholder="Search all reels" aria-label="Search all reels">
+  <div id="topics"></div><div id="found"></div>
+ </section>
+ <section id="list" hidden>
+  <button class="alt" id="back">Back</button>
+  <h1 id="lt" style="margin-top:14px"></h1>
+  <div class="bar"><button class="btn" id="pa">Play all</button><button class="alt" id="sh">Shuffle</button></div>
+  <label class="sw"><input type="checkbox" id="skip">Skip reels that only open in Facebook</label>
+  <div id="items"></div>
+ </section>
+</main>
+<section id="play" hidden aria-label="Player">
+ <header><button class="alt" id="x">Close</button><div id="pos" style="text-align:end"></div></header>
+ <div id="stage"></div>
+ <div id="info"><span class="t" id="pt" dir="auto"></span><span class="m" id="pm" dir="auto"></span></div>
+ <div id="ctl"><button class="alt" id="prev">Previous</button><button class="btn" id="next">Next</button></div>
+</section>
+<dialog id="dlg"><form method="dialog" id="df"><h3 id="dt"></h3><p id="dp"></p>
+ <input id="du" type="url" placeholder="https://www.facebook.com/reel/..." aria-label="Reel link">
+ <input id="dn" placeholder="Title" aria-label="Title" dir="auto">
+ <select id="dc" aria-label="Topic"></select>
+ <div class="bar"><button class="btn" value="ok" style="flex:1">Save</button><button class="alt" value="no" formnovalidate>Cancel</button></div></form></dialog>
+<div id="fb-root"></div>
+<script>
+{
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let D,items=[],cur=null,queue=[],at=0,token=0,after=null;
+const st=Object.assign({seen:{},moved:{},links:{},added:[],skip:false},get('reels-state',{}));
+const save=()=>put('reels-state',st);
+const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// iPhone keeps the current address (with the private key) when there is no manifest, so only others get one.
+if(!ios){const l=el('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}
+const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function open_(k){
+  const buf=new Uint8Array(await(await fetch('data.enc')).arrayBuffer());
+  const key=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12))));
+}
+function parse(u){try{const x=new URL(u.trim());if(x.protocol!=='https:'||!/(^|\.)(facebook\.com|fb\.watch)$/.test(x.hostname))return null;
+  const id=(x.pathname.match(/\/(?:reel|videos(?:\/[^/]+)?)\/(\d+)/)||[])[1]||(x.pathname.startsWith('/watch')&&/^\d+$/.test(x.searchParams.get('v')||'')&&x.searchParams.get('v'));
+  return id?{url:'https://www.facebook.com/reel/'+id+'/',play:true}:{url:x.href,play:false}}catch{return null}}
+function build(){items=[...st.added,...D.items].map(r=>{const o={...r,cat:st.moved[r.k]||r.cat};if(st.links[r.k])Object.assign(o,st.links[r.k]);if(!D.topics.some(t=>t.id===o.cat))o.cat='other';return o})}
+const topic=id=>D.topics.find(t=>t.id===id),inT=id=>items.filter(r=>r.cat===id);
+function thumb(r){let e;if(r.th){e=el('img','th');e.src=r.th;e.alt='';e.loading='lazy'}else e=el('span','th',topic(r.cat).name[0]);e.style.setProperty('--c',topic(r.cat).color);return e}
+function row(r,list){const d=el('div','row'+(st.seen[r.k]?' seen':'')),g=el('button','go'),x=el('div');
+  const t=el('span','t',r.t);t.dir='auto';const m=el('span','m',[r.by,r.dur,!r.url?'Link needed':!r.play?'Opens in Facebook':'',st.seen[r.k]?'Watched':''].filter(Boolean).join(' · '));m.dir='auto';
+  x.append(t,m);g.append(thumb(r),x);g.onclick=()=>r.url?start(list,list.indexOf(r)):edit(r);
+  const e=el('button','more','⋯');e.setAttribute('aria-label','Change topic');e.onclick=()=>edit(r);d.append(g,e);return d}
+function home(){$('topics').textContent='';
+  for(const g of [...new Set(D.topics.map(t=>t.group))]){const ts=D.topics.filter(t=>t.group===g&&inT(t.id).length);if(!ts.length)continue;
+    $('topics').append(el('h2','',g));const w=el('div');w.id='grid';w.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px';
+    for(const t of ts){const l=inT(t.id),b=el('button','topic');b.style.setProperty('--c',t.color);const c=l.find(r=>r.k===t.cover)||l.find(r=>r.th);if(c?.th){const i=el('img');i.src=c.th;i.alt='';b.append(i)}
+      const d=el('div');d.append(el('b','',t.name),el('span','',l.length+(l.length===1?' reel':' reels')));b.append(d);b.onclick=()=>{location.hash='t-'+t.id};w.append(b)}
+    $('topics').append(w)}
+  search()}
+function search(){const q=$('q').value.trim().toLowerCase();$('topics').hidden=!!q;$('found').textContent='';if(!q)return;
+  const f=items.filter(r=>(r.t+' '+r.by+' '+(r.x||'')).toLowerCase().includes(q));if(!f.length)$('found').append(el('p','','No reels match. Try another word.'));f.forEach(r=>$('found').append(row(r,f)))}
+function list(){const t=topic(cur),l=inT(cur);$('lt').textContent=t.name;$('skip').checked=st.skip;$('items').replaceChildren(...l.map(r=>row(r,l)));$('pa').disabled=$('sh').disabled=!l.some(ok)}
+const ok=r=>r.url&&(r.play||!st.skip);
+function route(){if(!D)return;const m=location.hash.match(/^#t-([a-z]+)$/);cur=m&&topic(m[1])?m[1]:null;$('home').hidden=!!cur;$('list').hidden=!cur;cur?list():home();scrollTo(0,0)}
+function start(l,i){queue=l.filter((r,n)=>n===i||ok(r));at=Math.max(0,queue.indexOf(l[i]));$('play').hidden=false;document.body.style.overflow='hidden';show()}
+function stop(){token++;$('stage').textContent='';$('play').hidden=true;document.body.style.overflow='';cur?list():home()}
+function step(n){if(at+n<0||at+n>=queue.length)return n>0?stop():0;at+=n;show()}
+function show(){const r=queue[at],my=++token,s=$('stage');after=null;s.textContent='';st.seen[r.k]=1;save();
+  $('pos').textContent=(at+1)+' of '+queue.length;$('pt').textContent=r.t;$('pm').textContent=r.by||'';$('prev').disabled=!at;$('next').textContent=at+1<queue.length?'Next':'Finish';
+  if(!r.play){card(r,'Facebook does not let this one play in other apps.');return}
+  const W=s.clientWidth,H=s.clientHeight,ar=r.ar||.5625,w=Math.max(220,Math.floor(Math.min(W,H*ar)));
+  const v=el('div','fb-video');v.dataset.href=r.url;v.dataset.width=w;v.dataset.autoplay='true';v.dataset.allowfullscreen='true';v.dataset.showText='false';v.id='v'+my;
+  const box=el('div');box.append(v);s.append(box);
+  after=p=>{if(my!==token)return;p.subscribe('finishedPlaying',()=>{if(my===token)step(1)});try{p.unmute();p.play()}catch{}};
+  if(window.FB)FB.XFBML.parse(box);
+  setTimeout(()=>{if(my===token&&!box.querySelector('iframe'))card(r,'The Facebook player did not load.')},9000)}
+function card(r,why){const c=el('div');c.id='cardx';const i=thumb(r);i.style.cssText+='width:150px;height:212px;margin:0 auto 16px;font-size:60px';const a=el('a','btn','Watch in Facebook');a.href=r.url;a.target='_blank';a.rel='noopener';c.append(i,el('div','',why),a);$('stage').replaceChildren(c)}
+function edit(r){const add=!r,need=r&&!r.url;$('dt').textContent=add?'Add reel':need?'Add the link':'Change topic';
+  $('dp').textContent=add?'In Facebook, tap Share, then Copy link, and paste it here.':need?'Open this reel in your Facebook saved list, copy its link and paste it here.':r.t;$('dp').dir='auto';
+  $('du').hidden=!(add||need);$('du').value='';$('du').setCustomValidity('');$('dn').hidden=!add;$('dn').value='';
+  $('dc').replaceChildren(...D.topics.map(t=>{const o=el('option','',t.name);o.value=t.id;return o}));$('dc').value=add?(cur||D.topics[0].id):r.cat;
+  $('dlg').onclose=()=>{if($('dlg').returnValue!=='ok')return;const p=parse($('du').value);
+    if(add)st.added.unshift({k:'a'+Date.now(),t:$('dn').value.trim()||'Saved reel',by:'',cat:$('dc').value,...p});
+    else{if(need)st.links[r.k]=p;st.moved[r.k]=$('dc').value;const a=st.added.find(z=>z.k===r.k);if(a)a.cat=$('dc').value}
+    save();build();cur?list():home()};
+  $('dlg').returnValue='';$('dlg').showModal()}
+$('df').addEventListener('submit',e=>{if(e.submitter?.value!=='ok'||$('du').hidden)return;if(!parse($('du').value)){e.preventDefault();$('du').setCustomValidity('Paste a Facebook link that starts with https://');$('du').reportValidity()}});
+$('du').oninput=()=>$('du').setCustomValidity('');
+$('add').onclick=()=>edit(null);$('q').oninput=search;$('back').onclick=()=>{location.hash=''};$('x').onclick=stop;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
+$('skip').onchange=e=>{st.skip=e.target.checked;save();list()};
+$('pa').onclick=()=>{const l=inT(cur).filter(ok);start(l,0)};
+$('sh').onclick=()=>{const l=inT(cur).filter(ok);for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}start(l,0)};
+addEventListener('hashchange',route);
+addEventListener('keydown',e=>{if($('play').hidden)return;if(e.key==='Escape')stop();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+window.fbAsyncInit=()=>{FB.init({xfbml:false,version:'v23.0'});FB.Event.subscribe('xfbml.ready',m=>{if(m.type==='video'&&after&&m.id==='v'+token)after(m.instance)});if(!$('play').hidden&&queue[at]?.play)show()};
+async function boot(k){D=await open_(k);put('reels-key',k);build();$('lock').hidden=true;route();
+  const s=el('script');s.src='https://connect.facebook.net/en_US/sdk.js';s.async=true;s.crossOrigin='anonymous';document.body.append(s);
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+const kf=s=>(s.match(/k=([\w-]{20,})/)||[])[1]||(/^[\w-]{20,}$/.test(s.trim())?s.trim():null);
+$('keyform').onsubmit=async e=>{e.preventDefault();const k=kf($('keyin').value);try{if(!k)throw 0;await boot(k)}catch{$('keyerr').textContent='That link did not open the list. Copy the whole private link and try again.'}};
+(async()=>{const k=kf(location.hash)||get('reels-key');if(k){try{return await boot(k)}catch(e){console.warn('could not open list',e)}}$('lock').hidden=false})();
+}
+</script>
+</body>
+</html>
