@@ -48,6 +48,7 @@ input,select{width:100%;min-height:46px;border:1px solid var(--line);border-radi
 #cardx{text-align:center;padding:20px;max-width:380px}#cardx a{display:inline-grid;place-items:center;min-height:50px;text-decoration:none;margin-top:16px}
 #info{padding:8px 14px 2px}#info .t{font-size:15px}
 #ctl{display:flex;gap:8px;padding:8px 12px 12px;align-items:center}#ctl button{flex:1}
+#help{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 14px;font-size:14px}#help a{display:grid;place-items:center;min-height:44px;text-decoration:none;color:inherit}
 label.sw{display:flex;align-items:center;gap:10px;min-height:44px}label.sw input{width:22px;min-height:22px;accent-color:var(--hot);flex:none}
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);width:min(420px,calc(100vw - 28px));padding:18px}
 dialog::backdrop{background:#000a}dialog h3{margin:0 0 10px;font-size:20px}dialog p{color:var(--dim);margin:0 0 12px}
@@ -79,6 +80,7 @@ dialog form{display:grid;gap:10px}
  <header><button class="alt" id="x">Close</button><div id="pos" style="text-align:end"></div></header>
  <div id="stage"></div>
  <div id="info"><span class="t" id="pt" dir="auto"></span><span class="m" id="pm" dir="auto"></span></div>
+ <div id="help" hidden><span>Not playing? Tap the video, or</span><button class="alt" id="again">Try again</button><a class="alt" id="hfb" target="_blank" rel="noopener">Watch in Facebook</a></div>
  <div id="ctl"><button class="alt" id="prev">Previous</button><button class="btn" id="next">Next</button></div>
 </section>
 <dialog id="dlg"><form method="dialog" id="df"><h3 id="dt"></h3><p id="dp"></p>
@@ -128,13 +130,14 @@ function route(){if(!D)return;const m=location.hash.match(/^#t-([a-z]+)$/);cur=m
 function start(l,i){queue=l.filter((r,n)=>n===i||ok(r));at=Math.max(0,queue.indexOf(l[i]));$('play').hidden=false;document.body.style.overflow='hidden';show()}
 function stop(){token++;$('stage').textContent='';$('play').hidden=true;document.body.style.overflow='';cur?list():home()}
 function step(n){if(at+n<0||at+n>=queue.length)return n>0?stop():0;at+=n;show()}
-function show(){const r=queue[at],my=++token,s=$('stage');after=null;s.textContent='';st.seen[r.k]=1;save();
+function show(){const r=queue[at],my=++token,s=$('stage');after=null;s.textContent='';$('help').hidden=true;st.seen[r.k]=1;save();
   $('pos').textContent=(at+1)+' of '+queue.length;$('pt').textContent=r.t;$('pm').textContent=r.by||'';$('prev').disabled=!at;$('next').textContent=at+1<queue.length?'Next':'Finish';
   if(!r.play){card(r,'Facebook does not let this one play in other apps.');return}
   const W=s.clientWidth,H=s.clientHeight,ar=r.ar||.5625,w=Math.max(220,Math.floor(Math.min(W,H*ar)));
   const v=el('div','fb-video');v.dataset.href=r.url;v.dataset.width=w;v.dataset.autoplay='true';v.dataset.allowfullscreen='true';v.dataset.showText='false';v.id='v'+my;
+  let going=false;$('hfb').href=r.url;setTimeout(()=>{if(my===token&&!going&&!$('cardx'))$('help').hidden=false},6000);
   const box=el('div');box.append(v);s.append(box);
-  after=p=>{if(my!==token)return;p.subscribe('finishedPlaying',()=>{if(my===token)step(1)});try{p.unmute();p.play()}catch{}};
+  after=p=>{if(my!==token)return;p.subscribe('startedPlaying',()=>{if(my===token){going=true;$('help').hidden=true}});p.subscribe('finishedPlaying',()=>{if(my===token)step(1)});try{p.unmute();p.play()}catch{}};
   if(window.FB)FB.XFBML.parse(box);
   setTimeout(()=>{if(my===token&&!box.querySelector('iframe'))card(r,'The Facebook player did not load.')},9000)}
 function card(r,why){const c=el('div');c.id='cardx';const i=thumb(r);i.style.cssText+='width:150px;height:212px;margin:0 auto 16px;font-size:60px';const a=el('a','btn','Watch in Facebook');a.href=r.url;a.target='_blank';a.rel='noopener';c.append(i,el('div','',why),a);$('stage').replaceChildren(c)}
@@ -149,7 +152,7 @@ function edit(r){const add=!r,need=r&&!r.url;$('dt').textContent=add?'Add reel':
   $('dlg').returnValue='';$('dlg').showModal()}
 $('df').addEventListener('submit',e=>{if(e.submitter?.value!=='ok'||$('du').hidden)return;if(!parse($('du').value)){e.preventDefault();$('du').setCustomValidity('Paste a Facebook link that starts with https://');$('du').reportValidity()}});
 $('du').oninput=()=>$('du').setCustomValidity('');
-$('add').onclick=()=>edit(null);$('q').oninput=search;$('back').onclick=()=>{location.hash=''};$('x').onclick=stop;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
+$('add').onclick=()=>edit(null);$('q').oninput=search;$('back').onclick=()=>{location.hash=''};$('x').onclick=stop;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);$('again').onclick=show;
 $('skip').onchange=e=>{st.skip=e.target.checked;save();list()};
 $('pa').onclick=()=>{const l=inT(cur).filter(ok);start(l,0)};
 $('sh').onclick=()=>{const l=inT(cur).filter(ok);for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}start(l,0)};
