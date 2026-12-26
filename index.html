@@ -48,7 +48,7 @@ input,select{width:100%;min-height:46px;border:1px solid var(--line);border-radi
 #cardx{text-align:center;padding:20px;max-width:380px}#cardx a{display:inline-grid;place-items:center;min-height:50px;text-decoration:none;margin-top:16px}
 #info{padding:8px 14px 2px}#info .t{font-size:15px}
 #ctl{display:flex;gap:8px;padding:8px 12px 12px;align-items:center}#ctl button{flex:1}
-#help{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 14px;font-size:14px}#help a{display:grid;place-items:center;min-height:44px;text-decoration:none;color:inherit}
+#help{display:flex;gap:8px;align-items:center;padding:6px 14px;font-size:14px}#help span{flex:1}#help>*{flex-shrink:0}#help span{flex-shrink:1}#help a{display:grid;place-items:center;min-height:44px;text-decoration:none;color:inherit}
 label.sw{display:flex;align-items:center;gap:10px;min-height:44px}label.sw input{width:22px;min-height:22px;accent-color:var(--hot);flex:none}
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);width:min(420px,calc(100vw - 28px));padding:18px}
 dialog::backdrop{background:#000a}dialog h3{margin:0 0 10px;font-size:20px}dialog p{color:var(--dim);margin:0 0 12px}
@@ -80,7 +80,7 @@ dialog form{display:grid;gap:10px}
  <header><button class="alt" id="x">Close</button><div id="pos" style="text-align:end"></div></header>
  <div id="stage"></div>
  <div id="info"><span class="t" id="pt" dir="auto"></span><span class="m" id="pm" dir="auto"></span></div>
- <div id="help" hidden><span>Not playing? Tap the video, or</span><button class="alt" id="again">Try again</button><a class="alt" id="hfb" target="_blank" rel="noopener">Watch in Facebook</a></div>
+ <div id="help" hidden><span>Tap the video to play</span><button class="alt" id="again">Try again</button><a class="alt" id="hfb" target="_blank" rel="noopener">Facebook</a></div>
  <div id="ctl"><button class="alt" id="prev">Previous</button><button class="btn" id="next">Next</button></div>
 </section>
 <dialog id="dlg"><form method="dialog" id="df"><h3 id="dt"></h3><p id="dp"></p>
@@ -130,16 +130,21 @@ function route(){if(!D)return;const m=location.hash.match(/^#t-([a-z]+)$/);cur=m
 function start(l,i){queue=l.filter((r,n)=>n===i||ok(r));at=Math.max(0,queue.indexOf(l[i]));$('play').hidden=false;document.body.style.overflow='hidden';show()}
 function stop(){token++;$('stage').textContent='';$('play').hidden=true;document.body.style.overflow='';cur?list():home()}
 function step(n){if(at+n<0||at+n>=queue.length)return n>0?stop():0;at+=n;show()}
-function show(){const r=queue[at],my=++token,s=$('stage');after=null;s.textContent='';$('help').hidden=true;st.seen[r.k]=1;save();
+const simple=/[?&]simple=1/.test(location.search);
+function show(plain){const r=queue[at],my=++token,s=$('stage');after=null;s.textContent='';$('help').hidden=true;st.seen[r.k]=1;save();
   $('pos').textContent=(at+1)+' of '+queue.length;$('pt').textContent=r.t;$('pm').textContent=r.by||'';$('prev').disabled=!at;$('next').textContent=at+1<queue.length?'Next':'Finish';
   if(!r.play){card(r,'Facebook does not let this one play in other apps.');return}
+  const direct=plain||ios||simple;if(direct)$('help').hidden=false;
   const W=s.clientWidth,H=s.clientHeight,ar=r.ar||.5625,w=Math.max(220,Math.floor(Math.min(W,H*ar)));
+  // iPhones are redirected to m.facebook.com, which never answers the Facebook script, so the script would keep it hidden.
+  if(direct){const f=el('iframe');f.width=w;f.height=Math.floor(w/ar);f.title=r.t;f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture; web-share';f.allowFullscreen=true;f.style.cssText='border:0;display:block;background:#000';
+    f.src='https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(r.url)+'&show_text=false&width='+w;s.append(f);$('hfb').href=r.url;return}
   const v=el('div','fb-video');v.dataset.href=r.url;v.dataset.width=w;v.dataset.autoplay='true';v.dataset.allowfullscreen='true';v.dataset.showText='false';v.id='v'+my;
   let going=false;$('hfb').href=r.url;setTimeout(()=>{if(my===token&&!going&&!$('cardx'))$('help').hidden=false},6000);
   const box=el('div');box.append(v);s.append(box);
   after=p=>{if(my!==token)return;p.subscribe('startedPlaying',()=>{if(my===token){going=true;$('help').hidden=true}});p.subscribe('finishedPlaying',()=>{if(my===token)step(1)});try{p.unmute();p.play()}catch{}};
   if(window.FB)FB.XFBML.parse(box);
-  setTimeout(()=>{if(my===token&&!box.querySelector('iframe'))card(r,'The Facebook player did not load.')},9000)}
+  setTimeout(()=>{if(my===token&&!going&&!(box.querySelector('iframe')?.offsetHeight>50))show(true)},9000)}
 function card(r,why){const c=el('div');c.id='cardx';const i=thumb(r);i.style.cssText+='width:150px;height:212px;margin:0 auto 16px;font-size:60px';const a=el('a','btn','Watch in Facebook');a.href=r.url;a.target='_blank';a.rel='noopener';c.append(i,el('div','',why),a);$('stage').replaceChildren(c)}
 function edit(r){const add=!r,need=r&&!r.url;$('dt').textContent=add?'Add reel':need?'Add the link':'Change topic';
   $('dp').textContent=add?'In Facebook, tap Share, then Copy link, and paste it here.':need?'Open this reel in your Facebook saved list, copy its link and paste it here.':r.t;$('dp').dir='auto';
@@ -152,13 +157,13 @@ function edit(r){const add=!r,need=r&&!r.url;$('dt').textContent=add?'Add reel':
   $('dlg').returnValue='';$('dlg').showModal()}
 $('df').addEventListener('submit',e=>{if(e.submitter?.value!=='ok'||$('du').hidden)return;if(!parse($('du').value)){e.preventDefault();$('du').setCustomValidity('Paste a Facebook link that starts with https://');$('du').reportValidity()}});
 $('du').oninput=()=>$('du').setCustomValidity('');
-$('add').onclick=()=>edit(null);$('q').oninput=search;$('back').onclick=()=>{location.hash=''};$('x').onclick=stop;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);$('again').onclick=show;
+$('add').onclick=()=>edit(null);$('q').oninput=search;$('back').onclick=()=>{location.hash=''};$('x').onclick=stop;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);$('again').onclick=()=>show(true);
 $('skip').onchange=e=>{st.skip=e.target.checked;save();list()};
 $('pa').onclick=()=>{const l=inT(cur).filter(ok);start(l,0)};
 $('sh').onclick=()=>{const l=inT(cur).filter(ok);for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}start(l,0)};
 addEventListener('hashchange',route);
 addEventListener('keydown',e=>{if($('play').hidden)return;if(e.key==='Escape')stop();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
-window.fbAsyncInit=()=>{FB.init({xfbml:false,version:'v23.0'});FB.Event.subscribe('xfbml.ready',m=>{if(m.type==='video'&&after&&m.id==='v'+token)after(m.instance)});if(!$('play').hidden&&queue[at]?.play)show()};
+window.fbAsyncInit=()=>{FB.init({xfbml:false,version:'v23.0'});FB.Event.subscribe('xfbml.ready',m=>{if(m.type==='video'&&after&&m.id==='v'+token)after(m.instance)});if(!$('play').hidden&&queue[at]?.play&&!$('stage').querySelector('iframe'))show()};
 async function boot(k){D=await open_(k);put('reels-key',k);build();$('lock').hidden=true;route();
   const s=el('script');s.src='https://connect.facebook.net/en_US/sdk.js';s.async=true;s.crossOrigin='anonymous';document.body.append(s);
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
